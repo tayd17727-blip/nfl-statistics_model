@@ -75,7 +75,9 @@ function getNumber(row, ...keys) {
 }
 
 function cleanText(value) {
-  return value === undefined || value === null ? "" : String(value);
+  return value === undefined || value === null
+    ? ""
+    : String(value);
 }
 
 function normalizeName(value) {
@@ -104,6 +106,126 @@ function snapURL(season) {
   );
 }
 
+function teamStatsURL(season) {
+  return (
+    "https://github.com/nflverse/nflverse-data/releases/download/" +
+    `stats_team/stats_team_week_${season}.csv`
+  );
+}
+
+function injuryURL(season) {
+  return (
+    "https://github.com/nflverse/nflverse-data/releases/download/" +
+    `injuries/injuries_${season}.csv`
+  );
+}
+
+function average(values) {
+  const valid = values.filter(v =>
+    v !== null && Number.isFinite(v)
+  );
+
+  if (!valid.length) return null;
+
+  return valid.reduce((a, b) => a + b, 0) / valid.length;
+}
+
+function getTeamStats(row) {
+  return {
+    points: getNumber(row, "points"),
+    totalYards: getNumber(row, "total_yards"),
+    passingYards: getNumber(row, "passing_yards"),
+    rushingYards: getNumber(row, "rushing_yards"),
+    passingTDs: getNumber(row, "passing_tds"),
+    rushingTDs: getNumber(row, "rushing_tds"),
+    interceptions: getNumber(row, "passing_interceptions"),
+    sacksSuffered: getNumber(row, "sacks_suffered"),
+    turnovers: getNumber(row, "turnovers"),
+    rushingAttempts: getNumber(row, "rushing_attempts", "carries"),
+    passingAttempts: getNumber(row, "attempts")
+  };
+}
+
+function summarizeTeam(rows) {
+  const fields = [
+    "points",
+    "totalYards",
+    "passingYards",
+    "rushingYards",
+    "passingTDs",
+    "rushingTDs",
+    "interceptions",
+    "sacksSuffered",
+    "turnovers",
+    "rushingAttempts",
+    "passingAttempts"
+  ];
+
+  const result = {
+    games: rows.length
+  };
+
+  for (const field of fields) {
+    result[field] = average(
+      rows.map(row => row[field])
+    );
+  }
+
+  return result;
+}
+
+function getInjuryRecord(row) {
+  return {
+    season: number(row.season),
+    seasonType: cleanText(row.season_type),
+    team: cleanText(row.team),
+    week: number(row.week),
+    playerId: cleanText(row.gsis_id),
+    player: cleanText(row.full_name),
+    position: cleanText(row.position),
+
+    injury: cleanText(row.report_primary_injury),
+    secondaryInjury: cleanText(row.report_secondary_injury),
+    status: cleanText(row.report_status),
+
+    practiceInjury: cleanText(row.practice_primary_injury),
+    practiceSecondaryInjury: cleanText(row.practice_secondary_injury),
+    practiceStatus: cleanText(row.practice_status),
+
+    updated: cleanText(row.date_modified)
+  };
+}
+
+function getSeasonAndWeek(req, res) {
+  const season = Number(req.query.season || CURRENT_SEASON);
+  const week = req.query.week
+    ? Number(req.query.week)
+    : null;
+
+  if (!validSeason(season)) {
+    res.status(400).json({
+      error: "Choose a valid season."
+    });
+    return null;
+  }
+
+  if (
+    week !== null &&
+    (!Number.isInteger(week) || week < 1 || week > 25)
+  ) {
+    res.status(400).json({
+      error: "Choose a valid week."
+    });
+    return null;
+  }
+
+  return { season, week };
+}
+
+// --------------------------------------------------
+// HEALTH
+// --------------------------------------------------
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
@@ -115,10 +237,19 @@ app.get("/api/health", (_req, res) => {
       "Defensive statistics",
       "Kicking and return statistics",
       "Player snap counts",
-      "Position information"
+      "Position information",
+      "Opponent defensive rankings",
+      "Offensive-line participation",
+      "Team pass-protection indicators",
+      "Weekly injury reports",
+      "Injury impact context"
     ]
   });
 });
+
+// --------------------------------------------------
+// ESPN SCOREBOARD
+// --------------------------------------------------
 
 app.get("/api/scoreboard", async (_req, res) => {
   try {
@@ -138,6 +269,10 @@ app.get("/api/scoreboard", async (_req, res) => {
     });
   }
 });
+
+// --------------------------------------------------
+// PLAYER STATISTICS
+// --------------------------------------------------
 
 app.get("/api/player-stats", async (req, res) => {
   const searchName = String(req.query.name || "").trim();
@@ -184,8 +319,6 @@ app.get("/api/player-stats", async (req, res) => {
       )
     ];
 
-    // Return matching players separately so similar names
-    // can be selected in the page.
     const player = playerNames[0];
 
     const playerRows = matches.filter(row =>
@@ -198,12 +331,11 @@ app.get("/api/player-stats", async (req, res) => {
     let snapAvailable = false;
     let snapNote = "";
 
-    // Snap counts are available from 2012 onward.
     if (season >= 2012) {
       try {
         snapRows = await fetchCSV(snapURL(season));
         snapAvailable = true;
-      } catch (error) {
+      } catch (_error) {
         snapNote = "Snap count data is not currently available.";
       }
     } else {
@@ -239,7 +371,6 @@ app.get("/api/player-stats", async (req, res) => {
         seasonType: cleanText(row.season_type),
         gameId: cleanText(row.game_id),
 
-        // Passing
         completions: getNumber(row, "completions"),
         attempts: getNumber(row, "attempts"),
         passingYards: getNumber(row, "passing_yards"),
@@ -268,7 +399,6 @@ app.get("/api/player-stats", async (req, res) => {
         passingEPA: getNumber(row, "passing_epa"),
         passingCPOE: getNumber(row, "passing_cpoe"),
 
-        // Rushing
         carries: getNumber(row, "carries"),
         rushingYards: getNumber(row, "rushing_yards"),
         rushingTDs: getNumber(row, "rushing_tds"),
@@ -277,7 +407,6 @@ app.get("/api/player-stats", async (req, res) => {
         rushingFumbles: getNumber(row, "rushing_fumbles"),
         rushingFumblesLost: getNumber(row, "rushing_fumbles_lost"),
 
-        // Receiving
         receptions: getNumber(row, "receptions"),
         targets: getNumber(row, "targets"),
         receivingYards: getNumber(row, "receiving_yards"),
@@ -294,7 +423,6 @@ app.get("/api/player-stats", async (req, res) => {
         racr: getNumber(row, "racr"),
         wopr: getNumber(row, "wopr"),
 
-        // Defensive
         soloTackles: getNumber(row, "def_tackles_solo"),
         assistedTackles: getNumber(row, "def_tackle_assists"),
         tacklesWithAssist: getNumber(row, "def_tackles_with_assist"),
@@ -321,7 +449,6 @@ app.get("/api/player-stats", async (req, res) => {
           "def_safety"
         ),
 
-        // Kicking and special teams
         fieldGoalsMade: getNumber(row, "fg_made"),
         fieldGoalsAttempted: getNumber(row, "fg_att"),
         extraPointsMade: getNumber(row, "pat_made"),
@@ -334,7 +461,6 @@ app.get("/api/player-stats", async (req, res) => {
         kickoffReturnYards: getNumber(row, "kickoff_return_yards"),
         specialTeamsTDs: getNumber(row, "special_teams_tds"),
 
-        // Participation / snap counts
         offensiveSnaps: matchingSnap
           ? number(matchingSnap.offense_snaps)
           : null,
@@ -387,6 +513,476 @@ app.get("/api/player-stats", async (req, res) => {
     });
   }
 });
+
+// --------------------------------------------------
+// OPPONENT DEFENSIVE RANKINGS
+// --------------------------------------------------
+
+app.get("/api/opponent-defense", async (req, res) => {
+  const params = getSeasonAndWeek(req, res);
+  if (!params) return;
+
+  const { season, week } = params;
+  const requestedTeam = cleanText(req.query.team).toUpperCase();
+
+  try {
+    const rows = await fetchCSV(teamStatsURL(season));
+
+    const games = rows.filter(row => {
+      const rowWeek = number(row.week);
+
+      return (
+        (!week || rowWeek <= week) &&
+        cleanText(row.season_type).toUpperCase() !== "PRE"
+      );
+    });
+
+    const defenses = new Map();
+
+    for (const row of games) {
+      const defense = cleanText(row.opponent_team).toUpperCase();
+      if (!defense) continue;
+
+      if (!defenses.has(defense)) {
+        defenses.set(defense, []);
+      }
+
+      const stats = getTeamStats(row);
+
+      defenses.get(defense).push({
+        week: number(row.week),
+        opponent: cleanText(row.team),
+        points: stats.points,
+        totalYards: stats.totalYards,
+        passingYards: stats.passingYards,
+        rushingYards: stats.rushingYards,
+        passingTDs: stats.passingTDs,
+        rushingTDs: stats.rushingTDs,
+        sacksAllowedByOpponent: stats.sacksSuffered,
+        turnovers: stats.turnovers
+      });
+    }
+
+    const rankings = [];
+
+    for (const [team, teamGames] of defenses.entries()) {
+      const summary = {
+        team,
+        games: teamGames.length,
+        pointsAllowed: average(teamGames.map(g => g.points)),
+        totalYardsAllowed: average(teamGames.map(g => g.totalYards)),
+        passingYardsAllowed: average(teamGames.map(g => g.passingYards)),
+        rushingYardsAllowed: average(teamGames.map(g => g.rushingYards)),
+        passingTDsAllowed: average(teamGames.map(g => g.passingTDs)),
+        rushingTDsAllowed: average(teamGames.map(g => g.rushingTDs)),
+        sacksGenerated: average(
+          teamGames.map(g => g.sacksAllowedByOpponent)
+        ),
+        turnoversGenerated: average(
+          teamGames.map(g => g.turnovers)
+        )
+      };
+
+      rankings.push(summary);
+    }
+
+    const rankFields = [
+      "pointsAllowed",
+      "totalYardsAllowed",
+      "passingYardsAllowed",
+      "rushingYardsAllowed",
+      "passingTDsAllowed",
+      "rushingTDsAllowed"
+    ];
+
+    for (const field of rankFields) {
+      const sorted = rankings
+        .filter(team => team[field] !== null)
+        .sort((a, b) => a[field] - b[field]);
+
+      sorted.forEach((team, index) => {
+        team[field + "Rank"] = index + 1;
+      });
+    }
+
+    const selected = requestedTeam
+      ? rankings.find(team => team.team === requestedTeam)
+      : null;
+
+    res.json({
+      season,
+      throughWeek: week || "latest available",
+      source: "nflverse weekly team statistics",
+      rankingMethod:
+        "Average opponent offensive production allowed per game. Lower allowed averages rank better.",
+      teams: rankings.sort((a, b) =>
+        (a.totalYardsAllowed ?? Infinity) -
+        (b.totalYardsAllowed ?? Infinity)
+      ),
+      selectedTeam: selected || null,
+      notes: [
+        "Rankings use games available in the selected season.",
+        "A selected week includes games through that week.",
+        "These are descriptive team-level rankings, not individual player grades."
+      ]
+    });
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not load opponent defensive rankings.",
+      detail: error.message
+    });
+  }
+});
+
+// --------------------------------------------------
+// OFFENSIVE-LINE INTELLIGENCE
+// --------------------------------------------------
+
+app.get("/api/offensive-line", async (req, res) => {
+  const params = getSeasonAndWeek(req, res);
+  if (!params) return;
+
+  const { season, week } = params;
+  const team = cleanText(req.query.team).toUpperCase();
+
+  const olPositions = new Set([
+    "C", "G", "LG", "RG", "T", "LT", "RT",
+    "OT", "OG", "OL", "G/T", "T/G"
+  ]);
+
+  try {
+    const [snapRows, teamRows] = await Promise.all([
+      fetchCSV(snapURL(season)),
+      fetchCSV(teamStatsURL(season))
+    ]);
+
+    const lineRows = snapRows.filter(row => {
+      const rowTeam = cleanText(row.team).toUpperCase();
+      const rowPosition = cleanText(row.position).toUpperCase();
+      const rowWeek = number(row.week);
+
+      return (
+        olPositions.has(rowPosition) &&
+        (!team || rowTeam === team) &&
+        (!week || rowWeek <= week)
+      );
+    });
+
+    const players = new Map();
+
+    for (const row of lineRows) {
+      const name = cleanText(row.player);
+      const key = `${name}|${row.team}`;
+
+      if (!players.has(key)) {
+        players.set(key, {
+          player: name,
+          team: cleanText(row.team),
+          position: cleanText(row.position),
+          games: 0,
+          offensiveSnaps: [],
+          offensiveSnapPct: []
+        });
+      }
+
+      const player = players.get(key);
+      player.games += 1;
+
+      const snaps = number(row.offense_snaps);
+      const pct = number(row.offense_pct);
+
+      if (snaps !== null) player.offensiveSnaps.push(snaps);
+      if (pct !== null) player.offensiveSnapPct.push(pct);
+    }
+
+    const playerResults = [...players.values()].map(player => ({
+      player: player.player,
+      team: player.team,
+      position: player.position,
+      games: player.games,
+      averageOffensiveSnaps: average(player.offensiveSnaps),
+      averageOffensiveSnapPct: average(player.offensiveSnapPct),
+      totalOffensiveSnaps: player.offensiveSnaps.reduce(
+        (sum, value) => sum + value,
+        0
+      )
+    }));
+
+    const teamGames = teamRows.filter(row => {
+      const rowTeam = cleanText(row.team).toUpperCase();
+
+      return (
+        (!team || rowTeam === team) &&
+        (!week || number(row.week) <= week) &&
+        cleanText(row.season_type).toUpperCase() !== "PRE"
+      );
+    });
+
+    const protectionGames = teamGames.map(row => {
+      const stats = getTeamStats(row);
+
+      return {
+        week: number(row.week),
+        team: cleanText(row.team),
+        opponent: cleanText(row.opponent_team),
+        sacksAllowed: stats.sacksSuffered,
+        passingAttempts: stats.passingAttempts,
+        rushingAttempts: stats.rushingAttempts,
+        rushingYards: stats.rushingYards,
+        passingYards: stats.passingYards
+      };
+    });
+
+    const protectionSummary = {
+      games: protectionGames.length,
+      averageSacksAllowed: average(
+        protectionGames.map(g => g.sacksAllowed)
+      ),
+      averagePassingAttempts: average(
+        protectionGames.map(g => g.passingAttempts)
+      ),
+      averageRushingAttempts: average(
+        protectionGames.map(g => g.rushingAttempts)
+      ),
+      averageRushingYards: average(
+        protectionGames.map(g => g.rushingYards)
+      ),
+      averagePassingYards: average(
+        protectionGames.map(g => g.passingYards)
+      )
+    };
+
+    res.json({
+      season,
+      team: team || "all teams",
+      throughWeek: week || "latest available",
+      source: [
+        "nflverse snap counts",
+        "nflverse weekly team statistics"
+      ],
+      officialIndividualBlockingGradesAvailable: false,
+      playerParticipation: playerResults.sort((a, b) =>
+        (b.averageOffensiveSnapPct ?? -1) -
+        (a.averageOffensiveSnapPct ?? -1)
+      ),
+      teamProtectionIndicators: protectionSummary,
+      weeklyTeamPerformance: protectionGames,
+      notes: [
+        "Player snap counts measure participation, not blocking quality.",
+        "Sacks allowed are a team-level pass-protection indicator.",
+        "Rushing and passing production are team outcomes, not individual offensive-line grades.",
+        "Official individual pass-blocking and run-blocking grades are not supplied by these free datasets."
+      ]
+    });
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not load offensive-line information.",
+      detail: error.message,
+      note: "Snap-count data is available from 2012 onward."
+    });
+  }
+});
+
+// --------------------------------------------------
+// WEEKLY INJURY REPORTS
+// --------------------------------------------------
+
+app.get("/api/injuries", async (req, res) => {
+  const params = getSeasonAndWeek(req, res);
+  if (!params) return;
+
+  const { season, week } = params;
+  const team = cleanText(req.query.team).toUpperCase();
+  const playerSearch = normalizeName(req.query.player);
+  const statusSearch = cleanText(req.query.status).toLowerCase();
+
+  try {
+    const rows = await fetchCSV(injuryURL(season));
+
+    let injuries = rows
+      .filter(row => {
+        const record = getInjuryRecord(row);
+
+        return (
+          (!week || record.week === week) &&
+          (!team || record.team === team) &&
+          (
+            !playerSearch ||
+            normalizeName(record.player).includes(playerSearch)
+          ) &&
+          (
+            !statusSearch ||
+            record.status.toLowerCase().includes(statusSearch) ||
+            record.practiceStatus.toLowerCase().includes(statusSearch)
+          )
+        );
+      })
+      .map(getInjuryRecord)
+      .sort((a, b) => {
+        const weekDifference = (a.week || 0) - (b.week || 0);
+        return weekDifference || a.player.localeCompare(b.player);
+      });
+
+    res.json({
+      season,
+      week: week || "all available weeks",
+      team: team || "all teams",
+      count: injuries.length,
+      source: "nflverse weekly injury reports",
+      injuries,
+      notes: [
+        "Reports are weekly records, not a continuously updated medical record.",
+        "A player's report status applies to the listed week.",
+        "Practice participation and game status are separate fields.",
+        "An absent player record does not establish that a player is healthy."
+      ]
+    });
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not load injury reports.",
+      detail: error.message,
+      note: "Injury report data is available from 2009 onward."
+    });
+  }
+});
+
+// --------------------------------------------------
+// INJURY IMPACT CONTEXT
+// --------------------------------------------------
+
+app.get("/api/injury-impact", async (req, res) => {
+  const params = getSeasonAndWeek(req, res);
+  if (!params) return;
+
+  const { season, week } = params;
+  const team = cleanText(req.query.team).toUpperCase();
+
+  if (!team) {
+    return res.status(400).json({
+      error: "Enter a team abbreviation, such as PHI, KC, or BUF."
+    });
+  }
+
+  try {
+    const [injuryRows, playerRows, teamRows] = await Promise.all([
+      fetchCSV(injuryURL(season)),
+      fetchCSV(weeklyURL(season)),
+      fetchCSV(teamStatsURL(season))
+    ]);
+
+    const injuries = injuryRows
+      .filter(row =>
+        cleanText(row.team).toUpperCase() === team &&
+        (!week || number(row.week) === week)
+      )
+      .map(getInjuryRecord);
+
+    const teamGames = teamRows
+      .filter(row =>
+        cleanText(row.team).toUpperCase() === team &&
+        (!week || number(row.week) === week)
+      )
+      .map(row => ({
+        week: number(row.week),
+        opponent: cleanText(row.opponent_team),
+        ...getTeamStats(row)
+      }));
+
+    const playerPerformance = injuries.map(injury => {
+      const matchingRows = playerRows.filter(row => {
+        const rowName = normalizeName(
+          row.player_display_name || row.player_name
+        );
+
+        return (
+          rowName === normalizeName(injury.player) &&
+          cleanText(row.team).toUpperCase() === team &&
+          number(row.week) === injury.week
+        );
+      });
+
+      return {
+        player: injury.player,
+        playerId: injury.playerId,
+        position: injury.position,
+        week: injury.week,
+        injury: injury.injury,
+        status: injury.status,
+        practiceStatus: injury.practiceStatus,
+        recordedPlayerStats: matchingRows.map(row => ({
+          passingYards: getNumber(row, "passing_yards"),
+          passingTDs: getNumber(row, "passing_tds"),
+          rushingYards: getNumber(row, "rushing_yards"),
+          rushingTDs: getNumber(row, "rushing_tds"),
+          receptions: getNumber(row, "receptions"),
+          receivingYards: getNumber(row, "receiving_yards"),
+          targets: getNumber(row, "targets")
+        })),
+        playerStatsAvailable: matchingRows.length > 0
+      };
+    });
+
+    const weeklyContext = teamGames.map(game => {
+      const weeklyInjuries = injuries.filter(
+        injury => injury.week === game.week
+      );
+
+      return {
+        ...game,
+        injuryReportCounts: {
+          total: weeklyInjuries.length,
+          out: weeklyInjuries.filter(
+            i => i.status.toLowerCase() === "out"
+          ).length,
+          doubtful: weeklyInjuries.filter(
+            i => i.status.toLowerCase() === "doubtful"
+          ).length,
+          questionable: weeklyInjuries.filter(
+            i => i.status.toLowerCase() === "questionable"
+          ).length
+        }
+      };
+    });
+
+    res.json({
+      season,
+      team,
+      week: week || "all available weeks",
+      source: [
+        "nflverse weekly injury reports",
+        "nflverse weekly player statistics",
+        "nflverse weekly team statistics"
+      ],
+      injuryReports: injuries,
+      playerPerformance,
+      weeklyTeamContext: weeklyContext,
+      interpretation: {
+        type: "descriptive association",
+        statement:
+          "This endpoint places weekly injury reports beside recorded player and team statistics. It does not establish that an injury caused a change in team performance."
+      },
+      notes: [
+        "Player statistics are included only when a matching player-week row exists.",
+        "No player statistics row does not prove that the player was inactive.",
+        "Injury reports describe the listed week, not every later week.",
+        "Team performance context is descriptive and should not be treated as a causal injury estimate."
+      ]
+    });
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not calculate injury impact context.",
+      detail: error.message
+    });
+  }
+});
+
+// --------------------------------------------------
+// FRONTEND FALLBACK
+// --------------------------------------------------
 
 app.get("*", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
