@@ -1007,7 +1007,10 @@ app.get("/api/future-matchups", async (req, res) => {
 
     const dateCode = date =>
       date.toISOString().slice(0, 10).replace(/-/g, "");
-
+const [injuryRows, teamRows] = await Promise.all([
+  fetchCSV(injuryURL(season)),
+  fetchCSV(teamStatsURL(season))
+]);
     const dates = [];
 
 for (let i = 0; i <= days; i++) {
@@ -1181,8 +1184,9 @@ const events = [...eventMap.values()];
       season,
       daysAhead: days,
       dateRange: {
-        start: dateRange.split("-")[0],
-        end: dateRange.split("-")[1]
+  start: dates[0],
+  end: dates[dates.length - 1]
+},
       },
       matchups,
       count: matchups.length,
