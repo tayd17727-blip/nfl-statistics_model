@@ -6,79 +6,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Statistics Model</title>
 <style>
-:root {
-  --bg:#f3f6f2;
-  --surface:#fff;
-  --ink:#15211a;
-  --muted:#647269;
-  --line:#d6ddd7;
-  --accent:#1b6a44;
-  --soft:#e4f1e8;
+:root{
+ --bg:#f3f6f2;--surface:#fff;--ink:#15211a;
+ --muted:#647269;--line:#d6ddd7;
+ --accent:#1b6a44;--soft:#e4f1e8;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;padding:22px 15px 45px;
-  background:var(--bg);color:var(--ink);
-  font:14px Inter,system-ui,sans-serif;
+ margin:0;padding:22px 15px 45px;
+ background:var(--bg);color:var(--ink);
+ font:14px Inter,system-ui,sans-serif;
 }
-.wrap{max-width:900px;margin:auto;display:grid;gap:23px}
+.wrap{max-width:1050px;margin:auto;display:grid;gap:20px}
 header{display:grid;gap:5px}
 .eyebrow{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}
 h1,h2,h3{margin:0;letter-spacing:-.4px}
-h1{font-size:29px}
-h2{font-size:19px}
-h3{font-size:15px}
+h1{font-size:29px}h2{font-size:19px}h3{font-size:15px}
 p{margin:0}
 .hint{color:var(--muted);font-size:13px;line-height:1.5}
 section,.panel{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:11px;padding:16px;
-  display:grid;gap:13px;min-width:0;
+ background:var(--surface);border:1px solid var(--line);
+ border-radius:11px;padding:16px;display:grid;gap:13px;min-width:0;
 }
-.settings,.fields,.stats,.comparison{
-  display:grid;gap:11px;
-  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+.settings,.fields,.stats{
+ display:grid;gap:11px;
+ grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
 }
 label{display:grid;gap:5px;color:var(--muted);font-size:12px}
-input,select,button{
-  font:inherit;min-width:0;
-}
+input,select,button{font:inherit;min-width:0}
 input,select{
-  width:100%;padding:10px;
-  border:1px solid var(--line);
-  border-radius:7px;background:white;color:#15211a;
+ width:100%;padding:10px;border:1px solid var(--line);
+ border-radius:7px;background:white;color:var(--ink);
 }
 button{
-  border:1px solid var(--line);border-radius:7px;
-  padding:9px 13px;background:white;color:var(--ink);
-  cursor:pointer;font-weight:600;
+ border:1px solid var(--line);border-radius:7px;
+ padding:9px 13px;background:white;color:var(--ink);
+ cursor:pointer;font-weight:600;
 }
 button.primary{background:var(--accent);color:white;border-color:var(--accent)}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:wait}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .stats{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
 .stat{
-  background:var(--bg);padding:12px;border-radius:8px;
-  display:grid;gap:4px;min-width:0;
+ background:var(--bg);padding:12px;border-radius:8px;
+ display:grid;gap:4px;min-width:0;
 }
 .stat b{font-size:22px;overflow-wrap:anywhere}
 .stat span{font-size:11px;color:var(--muted)}
 .results{display:grid;gap:9px}
-.result{
-  border:1px solid var(--line);border-radius:8px;
-  padding:12px;display:grid;gap:8px;
-}
+.result{border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px}
 .result-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tag{background:var(--soft);color:var(--accent);padding:3px 7px;border-radius:5px;font-size:11px}
+.status,.empty{color:var(--muted);font-size:13px}
+.error{color:#a33}
+.good{color:var(--accent)}
+.table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-.table-wrap{overflow-x:auto}
-.tag{background:var(--soft);color:var(--accent);padding:3px 7px;border-radius:5px;font-size:11px}
-.empty,.status{color:var(--muted);font-size:13px}
-.good{color:var(--accent)}
-.error{color:#a33}
 canvas{width:100%;height:190px}
+.player-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.player-heading img{width:65px;height:65px;object-fit:contain;background:var(--bg);border-radius:8px}
+.subsection{display:grid;gap:10px}
+.muted-line{border-top:1px solid var(--line);padding-top:12px}
 footer{font-size:11px;color:var(--muted);line-height:1.5}
 @media(max-width:480px){
  body{padding:14px 10px}
@@ -93,7 +83,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
 <header>
  <div class="eyebrow">NFL • Statistics and performance research</div>
  <h1>NFL Statistics Model</h1>
- <p class="hint">Player performance, team matchups, weekly statistics and historical trends.</p>
+ <p class="hint">Player intelligence, position-specific analysis, team matchups and historical performance.</p>
 </header>
 
 <section>
@@ -101,8 +91,8 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
  <div class="settings">
   <label>Season
    <select id="season">
-    <option value="2025" selected>2025</option>
-    <option value="2026">2026</option>
+    <option value="2026" selected>2026</option>
+    <option value="2025">2025</option>
     <option value="2024">2024</option>
     <option value="2023">2023</option>
     <option value="2022">2022</option>
@@ -110,45 +100,31 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
   </label>
   <label>Game week
    <select id="week">
-    <option value="all">All weeks</option>
-    <option value="1">Week 1</option>
-    <option value="2">Week 2</option>
-    <option value="3">Week 3</option>
-    <option value="4">Week 4</option>
-    <option value="5">Week 5</option>
-    <option value="6">Week 6</option>
-    <option value="7">Week 7</option>
-    <option value="8">Week 8</option>
-    <option value="9">Week 9</option>
-    <option value="10">Week 10</option>
-    <option value="11">Week 11</option>
-    <option value="12">Week 12</option>
-    <option value="13">Week 13</option>
-    <option value="14">Week 14</option>
-    <option value="15">Week 15</option>
-    <option value="16">Week 16</option>
-    <option value="17">Week 17</option>
-    <option value="18">Week 18</option>
+    <option value="all">All available weeks</option>
+    <option value="1">Week 1</option><option value="2">Week 2</option>
+    <option value="3">Week 3</option><option value="4">Week 4</option>
+    <option value="5">Week 5</option><option value="6">Week 6</option>
+    <option value="7">Week 7</option><option value="8">Week 8</option>
+    <option value="9">Week 9</option><option value="10">Week 10</option>
+    <option value="11">Week 11</option><option value="12">Week 12</option>
+    <option value="13">Week 13</option><option value="14">Week 14</option>
+    <option value="15">Week 15</option><option value="16">Week 16</option>
+    <option value="17">Week 17</option><option value="18">Week 18</option>
    </select>
   </label>
   <label>Team
    <select id="team">
     <option value="all">All teams</option>
-    <option>ARI</option><option>ATL</option>
-    <option>BAL</option><option>BUF</option>
-    <option>CAR</option><option>CHI</option>
-    <option>CIN</option><option>CLE</option>
-    <option>DAL</option><option>DEN</option>
-    <option>DET</option><option>GB</option>
-    <option>HOU</option><option>IND</option>
-    <option>JAX</option><option>KC</option>
-    <option>LV</option><option>LAC</option>
-    <option>LAR</option><option>MIA</option>
-    <option>MIN</option><option>NE</option>
-    <option>NO</option><option>NYG</option>
-    <option>NYJ</option><option>PHI</option>
-    <option>PIT</option><option>SF</option>
-    <option>SEA</option><option>TB</option>
+    <option>ARI</option><option>ATL</option><option>BAL</option>
+    <option>BUF</option><option>CAR</option><option>CHI</option>
+    <option>CIN</option><option>CLE</option><option>DAL</option>
+    <option>DEN</option><option>DET</option><option>GB</option>
+    <option>HOU</option><option>IND</option><option>JAX</option>
+    <option>KC</option><option>LV</option><option>LAC</option>
+    <option>LAR</option><option>MIA</option><option>MIN</option>
+    <option>NE</option><option>NO</option><option>NYG</option>
+    <option>NYJ</option><option>PHI</option><option>PIT</option>
+    <option>SF</option><option>SEA</option><option>TB</option>
     <option>TEN</option><option>WAS</option>
    </select>
   </label>
@@ -156,19 +132,15 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
 </section>
 
 <section>
- <h2>Today's NFL slate</h2>
- <p class="hint">Live schedule and game information from ESPN.</p>
- <div class="actions">
-  <button class="primary" id="loadSlate">Load scoreboard</button>
- </div>
- <div id="slate" class="results">
-  <p class="empty">Load the scoreboard to see NFL games.</p>
- </div>
+ <h2>NFL scoreboard</h2>
+ <p class="hint">Current NFL schedule and game information.</p>
+ <button class="primary" id="loadSlate">Load scoreboard</button>
+ <div id="slate" class="results"><p class="empty">Load the scoreboard to see games.</p></div>
 </section>
 
 <section>
  <h2>Player search</h2>
- <p class="hint">Search for a player by name. Select a player to load their weekly statistics.</p>
+ <p class="hint">Search by player name. Select a result to load the player's statistics.</p>
  <div class="fields">
   <label>Player name
    <input id="playerName" placeholder="Patrick Mahomes">
@@ -182,64 +154,104 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
 </section>
 
 <section>
- <h2>Player performance analysis</h2>
- <div id="playerInfo" class="status">Select a player to begin.</div>
- <div class="stats" id="averages">
-  <div class="stat"><b>–</b><span>Passing yards</span></div>
-  <div class="stat"><b>–</b><span>Rushing yards</span></div>
-  <div class="stat"><b>–</b><span>Receiving yards</span></div>
-  <div class="stat"><b>–</b><span>Touchdowns</span></div>
+ <h2>Player intelligence</h2>
+ <div id="playerInfo" class="status">Search for and select a player to begin.</div>
+
+ <div class="stats" id="overviewStats">
+  <div class="stat"><b>—</b><span>Games</span></div>
+  <div class="stat"><b>—</b><span>Position</span></div>
+  <div class="stat"><b>—</b><span>Team</span></div>
+  <div class="stat"><b>—</b><span>Weeks available</span></div>
  </div>
 
  <div class="fields">
   <label>Performance sample
    <select id="sample">
+    <option value="3">Last 3 games</option>
     <option value="5">Last 5 games</option>
     <option value="10" selected>Last 10 games</option>
     <option value="all">All available games</option>
    </select>
   </label>
-  <label>Statistic
-   <select id="metric">
-    <option value="passingYards">Passing yards</option>
-    <option value="passingTDs">Passing TDs</option>
-    <option value="interceptions">Interceptions</option>
-    <option value="rushingYards">Rushing yards</option>
-    <option value="rushingTDs">Rushing TDs</option>
-    <option value="receptions">Receptions</option>
-    <option value="receivingYards">Receiving yards</option>
-    <option value="receivingTDs">Receiving TDs</option>
-   </select>
+  <label>Statistic to analyze
+   <select id="metric"></select>
   </label>
  </div>
 
- <div class="stats" id="sampleStats"></div>
- <div>
+ <div class="subsection">
+  <h3>Performance averages</h3>
+  <div class="stats" id="averages"></div>
+ </div>
+
+ <div class="subsection">
+  <h3>Selected statistic analysis</h3>
+  <div class="stats" id="sampleStats"></div>
+  <p class="hint" id="sampleNote"></p>
+ </div>
+
+ <div class="subsection">
   <h3>Recent performance trend</h3>
-  <p class="hint">Weekly results for the selected statistic.</p>
+  <p class="hint">Game-by-game results for the selected statistic.</p>
   <div class="table-wrap">
    <table>
-    <thead><tr><th>Week</th><th>Opponent</th><th>Result</th></tr></thead>
-    <tbody id="trendRows">
-     <tr><td colspan="3">No player selected.</td></tr>
-    </tbody>
+    <thead><tr><th>Week</th><th>Opponent</th><th>Location</th><th>Result</th></tr></thead>
+    <tbody id="trendRows"><tr><td colspan="4">No player selected.</td></tr></tbody>
    </table>
   </div>
  </div>
 </section>
 
 <section>
+ <h2>Position-specific analysis</h2>
+ <p class="hint">The dashboard changes its statistical categories based on the selected player's listed position.</p>
+ <div id="positionTitle" class="status">Select a player to view position analysis.</div>
+ <div id="positionStats" class="stats"></div>
+ <div id="positionNote" class="hint"></div>
+</section>
+
+<section>
+ <h2>Usage and participation</h2>
+ <p class="hint">Snap counts show how frequently a player participated. They do not measure individual play quality.</p>
+ <div class="stats" id="usageStats"></div>
+ <div id="usageNote" class="hint"></div>
+</section>
+
+<section>
+ <h2>Home and away splits</h2>
+ <p class="hint">Compare the selected player's available home and away game averages.</p>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>Location</th><th>Games</th><th>Passing yards</th><th>Rushing yards</th><th>Receiving yards</th><th>Selected stat</th></tr></thead>
+   <tbody id="splitRows"><tr><td colspan="6">No player selected.</td></tr></tbody>
+  </table>
+ </div>
+</section>
+
+<section>
  <h2>Player vs. opponent</h2>
- <p class="hint">Filter the selected player's available game history by opponent.</p>
+ <p class="hint">Review historical performances against a selected opponent.</p>
  <label>Opponent
   <select id="opponent"><option value="all">All opponents</option></select>
  </label>
- <div id="opponentStats" class="stats"></div>
+ <div class="stats" id="opponentStats"></div>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>Week</th><th>Opponent</th><th>Passing</th><th>Rushing</th><th>Receiving</th><th>Selected stat</th></tr></thead>
+   <tbody id="opponentRows"><tr><td colspan="6">No player selected.</td></tr></tbody>
+  </table>
+ </div>
+</section>
+
+<section>
+ <h2>Defensive performance</h2>
+ <p class="hint">For defensive players, review tackles, sacks, interceptions, pressures-related statistics and defensive participation where available.</p>
+ <div class="stats" id="defenseStats"></div>
+ <div id="defenseNote" class="hint"></div>
 </section>
 
 <section>
  <h2>Player comparison</h2>
- <p class="hint">Compare two players using their actual available weekly statistics.</p>
+ <p class="hint">Compare two players using their actual available season statistics.</p>
  <div class="fields">
   <label>First player
    <input id="compareA" placeholder="Patrick Mahomes">
@@ -254,8 +266,13 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
    <option value="passingTDs">Passing TDs</option>
    <option value="rushingYards">Rushing yards</option>
    <option value="rushingTDs">Rushing TDs</option>
-   <option value="receivingYards">Receiving yards</option>
    <option value="receptions">Receptions</option>
+   <option value="receivingYards">Receiving yards</option>
+   <option value="receivingTDs">Receiving TDs</option>
+   <option value="targets">Targets</option>
+   <option value="defensiveTackles">Defensive tackles</option>
+   <option value="defensiveSacks">Defensive sacks</option>
+   <option value="defensiveInterceptions">Defensive interceptions</option>
   </select>
  </label>
  <button class="primary" id="comparePlayers">Compare players</button>
@@ -266,16 +283,16 @@ footer{font-size:11px;color:var(--muted);line-height:1.5}
  <h2>Statistical benchmark</h2>
  <p class="hint">Compare a player's historical average with a benchmark you enter. This is a descriptive comparison, not a prediction.</p>
  <label>Benchmark
-  <input id="benchmark" type="number" step="0.5" placeholder="Enter a number">
+  <input id="benchmark" type="number" step="0.1" placeholder="Enter a number">
  </label>
  <button id="checkBenchmark">Compare benchmark</button>
  <div id="benchmarkResult" class="status"></div>
 </section>
 
 <footer>
-Data sources: nflverse weekly player statistics and ESPN scoreboard.
-Recent-game samples are based on the games returned by the data source.
-Missing statistics are not treated as confirmed zeroes.
+ Data sources: nflverse weekly player statistics, nflverse snap counts and ESPN scoreboard.
+ Statistics are displayed only when supplied by the source. Missing values are not treated as zero.
+ Snap counts measure participation, not blocking grades or player quality.
 </footer>
 
 </div>
@@ -285,57 +302,256 @@ const $ = id => document.getElementById(id);
 
 let selectedPlayer = null;
 let playerGames = [];
-let comparisonCache = {};
+let selectedPosition = "";
+
+const metricGroups = {
+ QB: [
+  ["passingYards","Passing yards"],
+  ["passingTDs","Passing touchdowns"],
+  ["completions","Completions"],
+  ["attempts","Pass attempts"],
+  ["passingEPA","Passing EPA"],
+  ["passingCPOE","Passing CPOE"],
+  ["interceptions","Interceptions"],
+  ["sacksTaken","Sacks taken"],
+  ["rushingYards","Rushing yards"],
+  ["rushingTDs","Rushing touchdowns"],
+  ["carries","Carries"]
+ ],
+ RB: [
+  ["carries","Carries"],
+  ["rushingYards","Rushing yards"],
+  ["rushingTDs","Rushing touchdowns"],
+  ["rushingEPA","Rushing EPA"],
+  ["receptions","Receptions"],
+  ["targets","Targets"],
+  ["receivingYards","Receiving yards"],
+  ["receivingTDs","Receiving touchdowns"],
+  ["offensiveSnaps","Offensive snaps"]
+ ],
+ WR: [
+  ["targets","Targets"],
+  ["receptions","Receptions"],
+  ["receivingYards","Receiving yards"],
+  ["receivingTDs","Receiving touchdowns"],
+  ["targetShare","Target share"],
+  ["airYardsShare","Air yards share"],
+  ["receivingAirYards","Receiving air yards"],
+  ["receivingYardsAfterCatch","Yards after catch"],
+  ["wopr","WOPR"]
+ ],
+ TE: [
+  ["targets","Targets"],
+  ["receptions","Receptions"],
+  ["receivingYards","Receiving yards"],
+  ["receivingTDs","Receiving touchdowns"],
+  ["targetShare","Target share"],
+  ["airYardsShare","Air yards share"],
+  ["receivingYardsAfterCatch","Yards after catch"],
+  ["offensiveSnaps","Offensive snaps"]
+ ],
+ DEF: [
+  ["defensiveTackles","Total tackles"],
+  ["soloTackles","Solo tackles"],
+  ["assistedTackles","Assisted tackles"],
+  ["defensiveSacks","Sacks"],
+  ["quarterbackHits","QB hits"],
+  ["tacklesForLoss","Tackles for loss"],
+  ["defensiveInterceptions","Interceptions"],
+  ["passesDefended","Passes defended"],
+  ["forcedFumbles","Forced fumbles"],
+  ["defensiveTDs","Defensive touchdowns"]
+ ],
+ K: [
+  ["fieldGoalsMade","Field goals made"],
+  ["fieldGoalsAttempted","Field goals attempted"],
+  ["extraPointsMade","Extra points made"],
+  ["extraPointsAttempted","Extra points attempted"],
+  ["punts","Punts"],
+  ["puntYards","Punt yards"]
+ ],
+ ST: [
+  ["kickoffReturns","Kickoff returns"],
+  ["kickoffReturnYards","Kickoff return yards"],
+  ["puntReturns","Punt returns"],
+  ["puntReturnYards","Punt return yards"],
+  ["specialTeamsTDs","Special teams touchdowns"]
+ ]
+};
 
 const metricNames = {
  passingYards:"Passing yards",
  passingTDs:"Passing touchdowns",
+ completions:"Completions",
+ attempts:"Pass attempts",
+ passingEPA:"Passing EPA",
+ passingCPOE:"Passing CPOE",
  interceptions:"Interceptions",
+ sacksTaken:"Sacks taken",
  rushingYards:"Rushing yards",
  rushingTDs:"Rushing touchdowns",
+ rushingEPA:"Rushing EPA",
+ carries:"Carries",
  receptions:"Receptions",
+ targets:"Targets",
  receivingYards:"Receiving yards",
- receivingTDs:"Receiving touchdowns"
+ receivingTDs:"Receiving touchdowns",
+ receivingAirYards:"Receiving air yards",
+ receivingYardsAfterCatch:"Receiving yards after catch",
+ targetShare:"Target share",
+ airYardsShare:"Air yards share",
+ wopr:"WOPR",
+ defensiveTackles:"Defensive tackles",
+ soloTackles:"Solo tackles",
+ assistedTackles:"Assisted tackles",
+ defensiveSacks:"Defensive sacks",
+ quarterbackHits:"Quarterback hits",
+ tacklesForLoss:"Tackles for loss",
+ defensiveInterceptions:"Defensive interceptions",
+ passesDefended:"Passes defended",
+ forcedFumbles:"Forced fumbles",
+ defensiveTDs:"Defensive touchdowns",
+ fieldGoalsMade:"Field goals made",
+ fieldGoalsAttempted:"Field goals attempted",
+ extraPointsMade:"Extra points made",
+ extraPointsAttempted:"Extra points attempted",
+ punts:"Punts",
+ puntYards:"Punt yards",
+ kickoffReturns:"Kickoff returns",
+ kickoffReturnYards:"Kickoff return yards",
+ puntReturns:"Punt returns",
+ puntReturnYards:"Punt return yards",
+ offensiveSnaps:"Offensive snaps",
+ defensiveSnaps:"Defensive snaps",
+ offensiveSnapPct:"Offensive snap percentage",
+ defensiveSnapPct:"Defensive snap percentage"
 };
 
-function average(rows,key) {
- const values = rows.map(g => Number(g[key])).filter(Number.isFinite);
- if(!values.length) return null;
- return values.reduce((a,b)=>a+b,0)/values.length;
-}
-
-function fmt(n,d=1) {
- return n===null || !Number.isFinite(n) ? "—" : n.toFixed(d);
-}
-
-function safe(value) {
+function safe(value){
  return String(value ?? "").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",
- '"':"&quot;","'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
  })[c]);
 }
 
-function filteredGames() {
- let rows = [...playerGames];
- const week = $("week").value;
- const team = $("team").value;
+function fmt(value,d=1){
+ const n=Number(value);
+ return value===null || value===undefined || value==="" || !Number.isFinite(n)
+  ? "—" : n.toFixed(d);
+}
+
+function validValues(rows,key){
+ return rows.map(g=>g[key]).filter(v=>
+  v!==null && v!==undefined && v!=="" && Number.isFinite(Number(v))
+ ).map(Number);
+}
+
+function average(rows,key){
+ const values=validValues(rows,key);
+ return values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
+}
+
+function total(rows,key){
+ const values=validValues(rows,key);
+ return values.length ? values.reduce((a,b)=>a+b,0) : null;
+}
+
+function metricValue(game,key){
+ if(key==="defensiveTackles"){
+  const a=game.soloTackles;
+  const b=game.assistedTackles;
+  if(a===null && b===null) return null;
+  return (a||0)+(b||0);
+ }
+ return game[key];
+}
+
+function sampleRows(rows){
+ const sample=$("sample").value;
+ if(sample==="all") return rows;
+ return rows.slice(-Number(sample));
+}
+
+function filteredGames(){
+ let rows=[...playerGames];
+ const week=$("week").value;
+ const team=$("team").value;
  if(week!=="all") rows=rows.filter(g=>String(g.week)===week);
  if(team!=="all") rows=rows.filter(g=>g.team===team);
  return rows;
 }
 
-async function getPlayer(name,season) {
- const url="/api/player-stats?name="+encodeURIComponent(name)+
- "&season="+encodeURIComponent(season);
- const response=await fetch(url);
+async function getPlayer(name,season){
+ const response=await fetch(
+  "/api/player-stats?name="+encodeURIComponent(name)+
+  "&season="+encodeURIComponent(season)
+ );
  const data=await response.json();
  if(!response.ok) throw new Error(data.detail || data.error || "Player search failed.");
  return data;
 }
 
-async function searchPlayer() {
+function positionGroup(position){
+ const p=String(position||"").toUpperCase();
+ if(p==="QB") return "QB";
+ if(p==="RB" || p==="FB" || p==="HB") return "RB";
+ if(p==="WR") return "WR";
+ if(p==="TE") return "TE";
+ if(["K","PK"].includes(p)) return "K";
+ if(["P"].includes(p)) return "K";
+ if(["CB","DB","S","FS","SS","LB","ILB","OLB","MLB","DE","DT","NT","DL","EDGE"].includes(p)) return "DEF";
+ if(["OT","OG","G","C","OL","T","LG","RG","LT","RT"].includes(p)) return "OL";
+ return "OTHER";
+}
+
+function metricOptions(position){
+ const group=positionGroup(position);
+ let options=metricGroups[group] || [];
+
+ if(group==="OL"){
+  options=[
+   ["offensiveSnaps","Offensive snaps"],
+   ["offensiveSnapPct","Offensive snap percentage"],
+   ["defensiveSnaps","Defensive snaps"],
+   ["specialTeamsSnaps","Special teams snaps"]
+  ];
+ }
+
+ if(group==="OTHER"){
+  options=[
+   ["offensiveSnaps","Offensive snaps"],
+   ["defensiveSnaps","Defensive snaps"],
+   ["specialTeamsSnaps","Special teams snaps"],
+   ["rushingYards","Rushing yards"],
+   ["receivingYards","Receiving yards"]
+  ];
+ }
+
+ if(group==="DEF"){
+  options=[
+   ["defensiveTackles","Total tackles"],
+   ...metricGroups.DEF.slice(1)
+  ];
+ }
+
+ return options;
+}
+
+function setMetricOptions(){
+ const options=metricOptions(selectedPosition);
+ const previous=$("metric").value;
+ $("metric").innerHTML=options.map(([key,label])=>
+  `<option value="${key}">${label}</option>`
+ ).join("");
+
+ if(options.some(([key])=>key===previous)){
+  $("metric").value=previous;
+ }
+}
+
+async function searchPlayer(){
  const name=$("playerName").value.trim();
- if(!name) {
+ if(!name){
   $("searchStatus").textContent="Enter a player name.";
   return;
  }
@@ -344,182 +560,440 @@ async function searchPlayer() {
  $("playerResults").innerHTML="";
  $("searchPlayer").disabled=true;
 
- try {
+ try{
   const data=await getPlayer(name,$("season").value);
-  const games=data.games || [];
+  const games=data.games||[];
 
-  if(!games.length) {
-   $("searchStatus").textContent=data.message || "No games found.";
+  if(!games.length){
+   $("searchStatus").textContent=data.message||"No player games found.";
    return;
   }
 
-  const names=[...new Set(games.map(g=>g.player))];
+  const player=data.player||games[0].player;
+  const position=data.position||games[0].position||"";
+  const team=data.team||games[games.length-1].team||"";
 
-  $("playerResults").innerHTML=names.map(n=>
-   `<div class="result">
-     <div class="result-head">
-      <strong>${safe(n)}</strong>
-      <span class="tag">${safe(games[0].team || "NFL")}</span>
-     </div>
-     <button class="primary" data-player="${safe(n)}">Select player</button>
-    </div>`
-  ).join("");
+  $("playerResults").innerHTML=`
+   <div class="result">
+    <div class="result-head">
+     <strong>${safe(player)}</strong>
+     <span class="tag">${safe(position)} · ${safe(team)}</span>
+    </div>
+    <p class="hint">${games.length} available game rows</p>
+    <button class="primary" id="selectFoundPlayer">Select player</button>
+   </div>`;
 
-  $("playerResults").querySelectorAll("[data-player]").forEach(btn=>{
-   btn.addEventListener("click",()=>loadSelected(btn.dataset.player));
-  });
-
-  $("searchStatus").textContent=names.length+" matching player result(s).";
- } catch(e) {
+  $("selectFoundPlayer").addEventListener("click",()=>loadSelected(player));
+  $("searchStatus").textContent="Player found.";
+ }catch(e){
   $("searchStatus").textContent="Search error: "+e.message;
- }
- finally {
+ }finally{
   $("searchPlayer").disabled=false;
  }
 }
 
-async function loadSelected(name) {
+async function loadSelected(name){
  $("playerInfo").textContent="Loading "+name+"...";
- try {
+
+ try{
   const data=await getPlayer(name,$("season").value);
-  selectedPlayer=data.player || name;
-  playerGames=(data.games || []).sort((a,b)=>Number(a.week)-Number(b.week));
-  comparisonCache[selectedPlayer]=playerGames;
+  selectedPlayer=data.player||name;
+  playerGames=(data.games||[]).sort((a,b)=>Number(a.week)-Number(b.week));
+  selectedPosition=data.position||playerGames[0]?.position||"";
 
-  $("playerInfo").innerHTML=
-   `<strong>${safe(selectedPlayer)}</strong> · ${safe(data.team || "")} · ${playerGames.length} available game rows`;
+  if(!playerGames.length){
+   $("playerInfo").textContent="No game rows found for this player.";
+   return;
+  }
 
-  const opponents=[...new Set(playerGames.map(g=>g.opponent).filter(Boolean))];
+  $("playerInfo").innerHTML=`
+   <div class="player-heading">
+    ${data.headshot?`<img src="${safe(data.headshot)}" alt="">`:""}
+    <div>
+     <strong>${safe(selectedPlayer)}</strong>
+     <div class="hint">${safe(selectedPosition)} · ${safe(data.positionGroup||"")} · ${safe(data.team||"")}</div>
+     <div class="hint">${playerGames.length} available game rows · ${safe(data.season)}</div>
+    </div>
+   </div>`;
+
+  const opponents=[...new Set(playerGames.map(g=>g.opponent).filter(Boolean))].sort();
   $("opponent").innerHTML='<option value="all">All opponents</option>'+
    opponents.map(o=>`<option value="${safe(o)}">${safe(o)}</option>`).join("");
 
-  renderAnalysis();
- } catch(e) {
+  setMetricOptions();
+  renderAll();
+ }catch(e){
   $("playerInfo").textContent="Could not load player: "+e.message;
  }
 }
 
-function renderAnalysis() {
+function renderAll(){
  if(!selectedPlayer) return;
-
  const rows=filteredGames();
- const recent=rows.slice(-(
-  $("sample").value==="all"?rows.length:Number($("sample").value)
- ));
- const metric=$("metric").value;
+ renderOverview(rows);
+ renderPerformance(rows);
+ renderPosition(rows);
+ renderUsage(rows);
+ renderSplits(rows);
+ renderOpponent();
+ renderDefense(rows);
+}
 
- const fields=[
+function renderOverview(rows){
+ const weeks=[...new Set(rows.map(g=>g.week).filter(v=>v!==null))];
+ $("overviewStats").innerHTML=`
+  <div class="stat"><b>${rows.length}</b><span>Available games</span></div>
+  <div class="stat"><b>${safe(selectedPosition||"—")}</b><span>Position</span></div>
+  <div class="stat"><b>${safe(rows[rows.length-1]?.team||"—")}</b><span>Team</span></div>
+  <div class="stat"><b>${weeks.length}</b><span>Weeks represented</span></div>
+ `;
+}
+
+function renderPerformance(rows){
+ const recent=sampleRows(rows);
+ const metric=$("metric").value;
+ const values=validValues(recent,metric);
+ const avg=average(recent,metric);
+
+ const variance=values.length
+  ? values.reduce((sum,v)=>sum+Math.pow(v-avg,2),0)/values.length
+  : null;
+ const sd=variance===null?null:Math.sqrt(variance);
+ const cv=avg!==null && avg!==0 && sd!==null ? sd/Math.abs(avg)*100:null;
+
+ const first=values.length?values[0]:null;
+ const last=values.length?values[values.length-1]:null;
+
+ $("sampleStats").innerHTML=`
+  <div class="stat"><b>${fmt(avg)}</b><span>Average per game</span></div>
+  <div class="stat"><b>${values.length}</b><span>Games with data</span></div>
+  <div class="stat"><b>${fmt(sd)}</b><span>Standard deviation</span></div>
+  <div class="stat"><b>${fmt(cv)}</b><span>Variation (%)</span></div>
+  <div class="stat"><b>${fmt(total(recent,metric))}</b><span>Sample total</span></div>
+  <div class="stat"><b>${first===null||last===null?"—":fmt(last-first)}</b><span>First-to-last change</span></div>
+ `;
+
+ $("sampleNote").textContent=
+  `Showing ${recent.length} of ${rows.length} filtered game rows. `+
+  `The average uses ${values.length} games with a reported ${metricNames[metric]||metric} value.`;
+
+ const summary=[
   ["passingYards","Passing yards"],
   ["rushingYards","Rushing yards"],
   ["receivingYards","Receiving yards"],
-  ["passingTDs","Passing TDs"]
+  ["passingTDs","Passing TDs"],
+  ["rushingTDs","Rushing TDs"],
+  ["receivingTDs","Receiving TDs"]
  ];
 
- $("averages").innerHTML=fields.map(([key,label])=>
-  `<div class="stat"><b>${fmt(average(rows,key))}</b><span>${label} average</span></div>`
+ $("averages").innerHTML=summary.map(([key,label])=>
+  `<div class="stat"><b>${fmt(average(rows,key))}</b><span>${label} / game</span></div>`
  ).join("");
 
- const avg=average(recent,metric);
- const values=recent.map(g=>Number(g[metric])).filter(Number.isFinite);
- const mean=avg;
- const variance=values.length ? values.reduce((s,v)=>s+Math.pow(v-mean,2),0)/values.length : null;
- const sd=variance===null?null:Math.sqrt(variance);
- const cv=mean>0 && sd!==null ? sd/mean*100 : null;
-
- $("sampleStats").innerHTML=`
-  <div class="stat"><b>${fmt(avg)}</b><span>${metricNames[metric]} average</span></div>
-  <div class="stat"><b>${values.length}</b><span>Games analyzed</span></div>
-  <div class="stat"><b>${fmt(sd)}</b><span>Standard deviation</span></div>
-  <div class="stat"><b>${fmt(cv)}</b><span>Variation (%)</span></div>
- `;
-
- $("trendRows").innerHTML=recent.length ? recent.slice().reverse().map(g=>
-  `<tr><td>${safe(g.week)}</td><td>${safe(g.opponent || "—")}</td><td>${fmt(Number(g[metric]),1)}</td></tr>`
- ).join("") :
- '<tr><td colspan="3">No games available.</td></tr>';
-
- renderOpponent();
+ $("trendRows").innerHTML=recent.length?recent.slice().reverse().map(g=>
+  `<tr>
+   <td>${safe(g.week??"—")}</td>
+   <td>${safe(g.opponent||"—")}</td>
+   <td>${safe(g.homeAway||"—")}</td>
+   <td>${fmt(metricValue(g,metric))}</td>
+  </tr>`
+ ).join(""):'<tr><td colspan="4">No games available.</td></tr>';
 }
 
-function renderOpponent() {
- const opp=$("opponent").value;
- const rows=filteredGames().filter(g=>opp==="all" || g.opponent===opp);
+function renderPosition(rows){
+ const group=positionGroup(selectedPosition);
+ let fields=[];
+ let note="";
+
+ if(group==="QB"){
+  fields=[
+   ["completions","Completions"],
+   ["attempts","Attempts"],
+   ["passingYards","Passing yards"],
+   ["passingTDs","Passing TDs"],
+   ["interceptions","Interceptions"],
+   ["passingEPA","Passing EPA"],
+   ["passingCPOE","Passing CPOE"],
+   ["sacksTaken","Sacks taken"],
+   ["rushingYards","Rushing yards"]
+  ];
+  note="Passing efficiency statistics are source-reported. CPOE is completion percentage over expectation.";
+ }else if(group==="RB"){
+  fields=[
+   ["carries","Carries"],
+   ["rushingYards","Rushing yards"],
+   ["rushingTDs","Rushing TDs"],
+   ["rushingEPA","Rushing EPA"],
+   ["targets","Targets"],
+   ["receptions","Receptions"],
+   ["receivingYards","Receiving yards"],
+   ["receivingTDs","Receiving TDs"]
+  ];
+  note="Rushing and receiving production are shown separately. Per-carry and per-target rates are calculated only when denominators are available.";
+ }else if(group==="WR"||group==="TE"){
+  fields=[
+   ["targets","Targets"],
+   ["receptions","Receptions"],
+   ["receivingYards","Receiving yards"],
+   ["receivingTDs","Receiving TDs"],
+   ["receivingAirYards","Air yards"],
+   ["receivingYardsAfterCatch","Yards after catch"],
+   ["targetShare","Target share"],
+   ["airYardsShare","Air yards share"],
+   ["wopr","WOPR"]
+  ];
+  note="Target share, air-yards share and WOPR are displayed only when the data source provides them.";
+ }else if(group==="DEF"){
+  fields=[
+   ["soloTackles","Solo tackles"],
+   ["assistedTackles","Assisted tackles"],
+   ["defensiveTackles","Total tackles"],
+   ["defensiveSacks","Sacks"],
+   ["quarterbackHits","QB hits"],
+   ["tacklesForLoss","Tackles for loss"],
+   ["defensiveInterceptions","Interceptions"],
+   ["passesDefended","Passes defended"],
+   ["forcedFumbles","Forced fumbles"],
+   ["defensiveTDs","Defensive TDs"]
+  ];
+  note="Defensive statistics are game-level totals. Missing fields are not assumed to be zero.";
+ }else if(group==="OL"){
+  fields=[
+   ["offensiveSnaps","Offensive snaps"],
+   ["offensiveSnapPct","Offensive snap percentage"],
+   ["defensiveSnaps","Defensive snaps"],
+   ["specialTeamsSnaps","Special teams snaps"]
+  ];
+  note="The available snap data measures participation. It does not provide individual pass-blocking grades, pressures allowed or run-blocking grades.";
+ }else if(group==="K"){
+  fields=[
+   ["fieldGoalsMade","Field goals made"],
+   ["fieldGoalsAttempted","Field goals attempted"],
+   ["extraPointsMade","Extra points made"],
+   ["extraPointsAttempted","Extra points attempted"],
+   ["punts","Punts"],
+   ["puntYards","Punt yards"]
+  ];
+  note="Kicking and punting fields depend on the player's recorded role and source coverage.";
+ }else{
+  fields=[
+   ["offensiveSnaps","Offensive snaps"],
+   ["defensiveSnaps","Defensive snaps"],
+   ["specialTeamsSnaps","Special teams snaps"],
+   ["rushingYards","Rushing yards"],
+   ["receivingYards","Receiving yards"]
+  ];
+  note="Additional statistics depend on the player's position and available source data.";
+ }
+
+ $("positionTitle").textContent=
+  `${selectedPosition||"Unknown"} position analysis`;
+
+ $("positionStats").innerHTML=fields.map(([key,label])=>
+  `<div class="stat"><b>${fmt(average(rows,key))}</b><span>${label} / game</span></div>`
+ ).join("");
+
+ // Derived efficiency rates
+ const carries=total(rows,"carries");
+ const rushYards=total(rows,"rushingYards");
+ const targets=total(rows,"targets");
+ const catches=total(rows,"receptions");
+ const comp=total(rows,"completions");
+ const attempts=total(rows,"attempts");
+
+ let derived=[];
+ if(carries>0 && rushYards!==null){
+  derived.push(["Yards per carry",fmt(rushYards/carries)]);
+ }
+ if(targets>0 && catches!==null){
+  derived.push(["Catch rate",fmt(catches/targets*100)+"%"]);
+ }
+ if(targets>0 && total(rows,"receivingYards")!==null){
+  derived.push(["Yards per target",fmt(total(rows,"receivingYards")/targets)]);
+ }
+ if(attempts>0 && comp!==null){
+  derived.push(["Completion rate",fmt(comp/attempts*100)+"%"]);
+ }
+
+ if(derived.length){
+  $("positionStats").innerHTML+=derived.map(([label,value])=>
+   `<div class="stat"><b>${value}</b><span>${label}</span></div>`
+  ).join("");
+ }
+
+ $("positionNote").textContent=note;
+}
+
+function renderUsage(rows){
+ const offense=average(rows,"offensiveSnaps");
+ const offensePct=average(rows,"offensiveSnapPct");
+ const defense=average(rows,"defensiveSnaps");
+ const defensePct=average(rows,"defensiveSnapPct");
+ const special=average(rows,"specialTeamsSnaps");
+ const specialPct=average(rows,"specialTeamsSnapPct");
+
+ $("usageStats").innerHTML=`
+  <div class="stat"><b>${fmt(offense)}</b><span>Offensive snaps / game</span></div>
+  <div class="stat"><b>${offensePct===null?"—":fmt(offensePct*100)+"%"}</b><span>Offensive snap share</span></div>
+  <div class="stat"><b>${fmt(defense)}</b><span>Defensive snaps / game</span></div>
+  <div class="stat"><b>${defensePct===null?"—":fmt(defensePct*100)+"%"}</b><span>Defensive snap share</span></div>
+  <div class="stat"><b>${fmt(special)}</b><span>Special teams snaps / game</span></div>
+  <div class="stat"><b>${specialPct===null?"—":fmt(specialPct*100)+"%"}</b><span>Special teams snap share</span></div>
+ `;
+
+ $("usageNote").textContent=
+  rows.some(g=>g.offensiveSnaps!==null)
+  ? "Snap percentages are displayed as percentages of team snaps."
+  : "Snap counts are not available for these game rows.";
+}
+
+function renderSplits(rows){
+ const groups=[
+  ["home",rows.filter(g=>g.homeAway==="home")],
+  ["away",rows.filter(g=>g.homeAway==="away")]
+ ];
+ const metric=$("metric").value;
+
+ $("splitRows").innerHTML=groups.map(([label,games])=>
+  `<tr>
+   <td>${label.toUpperCase()}</td>
+   <td>${games.length}</td>
+   <td>${fmt(average(games,"passingYards"))}</td>
+   <td>${fmt(average(games,"rushingYards"))}</td>
+   <td>${fmt(average(games,"receivingYards"))}</td>
+   <td>${fmt(average(games,metric))}</td>
+  </tr>`
+ ).join("");
+}
+
+function renderOpponent(){
+ const opponent=$("opponent").value;
+ const rows=filteredGames().filter(g=>
+  opponent==="all"||g.opponent===opponent
+ );
  const metric=$("metric").value;
 
  $("opponentStats").innerHTML=`
-  <div class="stat"><b>${rows.length}</b><span>Games against opponent</span></div>
-  <div class="stat"><b>${fmt(average(rows,metric))}</b><span>${metricNames[metric]} average</span></div>
+  <div class="stat"><b>${rows.length}</b><span>Games in sample</span></div>
+  <div class="stat"><b>${fmt(average(rows,metric))}</b><span>${metricNames[metric]||metric} average</span></div>
   <div class="stat"><b>${fmt(average(rows,"passingYards"))}</b><span>Passing yards average</span></div>
+  <div class="stat"><b>${fmt(average(rows,"rushingYards"))}</b><span>Rushing yards average</span></div>
+  <div class="stat"><b>${fmt(average(rows,"receivingYards"))}</b><span>Receiving yards average</span></div>
  `;
+
+ $("opponentRows").innerHTML=rows.length?rows.slice().reverse().map(g=>
+  `<tr>
+   <td>${safe(g.week??"—")}</td>
+   <td>${safe(g.opponent||"—")}</td>
+   <td>${fmt(g.passingYards)}</td>
+   <td>${fmt(g.rushingYards)}</td>
+   <td>${fmt(g.receivingYards)}</td>
+   <td>${fmt(metricValue(g,metric))}</td>
+  </tr>`
+ ).join(""):'<tr><td colspan="6">No matching opponent games.</td></tr>';
 }
 
-async function loadSlate() {
+function renderDefense(rows){
+ const fields=[
+  ["defensiveTackles","Total tackles"],
+  ["soloTackles","Solo tackles"],
+  ["assistedTackles","Assisted tackles"],
+  ["defensiveSacks","Sacks"],
+  ["quarterbackHits","QB hits"],
+  ["tacklesForLoss","Tackles for loss"],
+  ["defensiveInterceptions","Interceptions"],
+  ["passesDefended","Passes defended"],
+  ["forcedFumbles","Forced fumbles"],
+  ["defensiveTDs","Defensive TDs"]
+ ];
+
+ $("defenseStats").innerHTML=fields.map(([key,label])=>
+  `<div class="stat"><b>${fmt(average(rows,key))}</b><span>${label} / game</span></div>`
+ ).join("");
+
+ const hasDefense=rows.some(g=>
+  g.soloTackles!==null||g.assistedTackles!==null||
+  g.defensiveSacks!==null||g.defensiveInterceptions!==null
+ );
+
+ $("defenseNote").textContent=hasDefense
+  ? "Defensive averages are based on games with reported values."
+  : "No defensive statistics were reported for this player's selected game rows. This is normal for most offensive players.";
+}
+
+async function loadSlate(){
  $("slate").innerHTML='<p class="status">Loading scoreboard...</p>';
- try {
+ try{
   const response=await fetch("/api/scoreboard");
   if(!response.ok) throw new Error("Scoreboard source returned "+response.status);
   const data=await response.json();
-  const events=data.events || [];
+  const events=data.events||[];
 
-  $("slate").innerHTML=events.length ? events.map(event=>{
+  $("slate").innerHTML=events.length?events.map(event=>{
    const comp=event.competitions?.[0];
-   const teams=comp?.competitors || [];
+   const teams=comp?.competitors||[];
    const home=teams.find(t=>t.homeAway==="home");
    const away=teams.find(t=>t.homeAway==="away");
    return `<div class="result">
     <div class="result-head">
-     <strong>${safe(away?.team?.displayName || "Away")} @ ${safe(home?.team?.displayName || "Home")}</strong>
-     <span class="tag">${safe(event.status?.type?.shortDetail || "Scheduled")}</span>
+     <strong>${safe(away?.team?.displayName||"Away")} @ ${safe(home?.team?.displayName||"Home")}</strong>
+     <span class="tag">${safe(event.status?.type?.shortDetail||"Scheduled")}</span>
     </div>
-    <div class="hint">${safe(event.date || "")}</div>
-    <div>${safe(away?.score || "—")} : ${safe(home?.score || "—")}</div>
+    <div class="hint">${safe(event.date||"")}</div>
+    <div>${safe(away?.score||"—")} : ${safe(home?.score||"—")}</div>
    </div>`;
-  }).join("") : '<p class="empty">No games listed for this scoreboard date.</p>';
- } catch(e) {
+  }).join(""):'<p class="empty">No games listed for this scoreboard date.</p>';
+ }catch(e){
   $("slate").innerHTML=`<p class="error">${safe(e.message)}</p>`;
  }
 }
 
-async function comparePlayers() {
+async function comparePlayers(){
  const a=$("compareA").value.trim();
  const b=$("compareB").value.trim();
  const metric=$("compareMetric").value;
- const season=$("season").value;
- if(!a || !b) {
+
+ if(!a||!b){
   $("comparisonResults").textContent="Enter both player names.";
   return;
  }
 
- $("comparisonResults").textContent="Loading both players...";
- try {
-  const [da,db]=await Promise.all([
-   getPlayer(a,season),getPlayer(b,season)
-  ]);
-  comparisonCache[da.player]=da.games || [];
-  comparisonCache[db.player]=db.games || [];
+ $("comparisonResults").textContent="Loading player statistics...";
 
-  const aa=average(da.games || [],metric);
-  const bb=average(db.games || [],metric);
+ try{
+  const [da,db]=await Promise.all([
+   getPlayer(a,$("season").value),
+   getPlayer(b,$("season").value)
+  ]);
+
+  const ga=da.games||[];
+  const gb=db.games||[];
+  const aa=average(ga,metric);
+  const bb=average(gb,metric);
 
   $("comparisonResults").innerHTML=`
    <div class="stats">
-    <div class="stat"><b>${fmt(aa)}</b><span>${safe(da.player)} · ${metricNames[metric]}</span></div>
-    <div class="stat"><b>${fmt(bb)}</b><span>${safe(db.player)} · ${metricNames[metric]}</span></div>
+    <div class="stat"><b>${fmt(aa)}</b><span>${safe(da.player||a)} · average</span></div>
+    <div class="stat"><b>${fmt(bb)}</b><span>${safe(db.player||b)} · average</span></div>
+    <div class="stat"><b>${aa===null||bb===null?"—":fmt(aa-bb)}</b><span>Difference</span></div>
    </div>
-   <p class="hint">Based on ${da.games.length} and ${db.games.length} available game rows respectively.</p>
+   <p class="hint">${safe(metricNames[metric]||metric)} · ${ga.length} and ${gb.length} available game rows. Missing values are excluded from averages.</p>
   `;
- } catch(e) {
+ }catch(e){
   $("comparisonResults").textContent="Comparison error: "+e.message;
  }
 }
 
-function checkBenchmark() {
+function checkBenchmark(){
  const benchmark=Number($("benchmark").value);
- const avg=average(filteredGames(),$("metric").value);
- if(!Number.isFinite(benchmark) || !Number.isFinite(avg)) {
-  $("benchmarkResult").textContent="Enter a benchmark and load a player first.";
+ const metric=$("metric").value;
+ const avg=average(filteredGames(),metric);
+
+ if($("benchmark").value===""||!Number.isFinite(benchmark)||avg===null){
+  $("benchmarkResult").textContent="Enter a benchmark and load a player with available data.";
   return;
  }
+
  const difference=avg-benchmark;
  $("benchmarkResult").textContent=
   `Historical average: ${fmt(avg)}. Benchmark: ${fmt(benchmark)}. `+
@@ -531,11 +1005,11 @@ $("playerName").addEventListener("keydown",e=>{
  if(e.key==="Enter") searchPlayer();
 });
 $("loadSlate").addEventListener("click",loadSlate);
-$("sample").addEventListener("change",renderAnalysis);
-$("metric").addEventListener("change",renderAnalysis);
+$("sample").addEventListener("change",renderAll);
+$("metric").addEventListener("change",renderAll);
 $("opponent").addEventListener("change",renderOpponent);
-$("week").addEventListener("change",renderAnalysis);
-$("team").addEventListener("change",renderAnalysis);
+$("week").addEventListener("change",renderAll);
+$("team").addEventListener("change",renderAll);
 $("season").addEventListener("change",()=>{
  if(selectedPlayer) loadSelected(selectedPlayer);
 });
