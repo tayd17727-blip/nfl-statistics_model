@@ -1181,29 +1181,28 @@ const events = [...eventMap.values()];
     }).filter(Boolean);
 
     res.json({
-      season,
-      daysAhead: days,
-      dateRange: {
-  start: dates[0],
-  end: dates[dates.length - 1]
-},
-      },
-      matchups,
-      count: matchups.length,
-      sources: [
-        "ESPN NFL scoreboard",
-        "nflverse weekly injury reports",
-        "nflverse weekly team statistics"
-      ],
-      notes: [
-        "Upcoming games are supplied by ESPN.",
-        "Injury records show the latest available report for each player in the selected season.",
-        "Injury reports may be outdated. Always check the report date and week.",
-        "A missing injury report does not establish that a player is healthy.",
-        "Opponent defensive averages use available historical team statistics.",
-        "Defensive averages are descriptive and do not guarantee future performance."
-      ]
-    });
+  season,
+  daysAhead: days,
+  dateRange: {
+    start: dates[0],
+    end: dates[dates.length - 1]
+  },
+  matchups,
+  count: matchups.length,
+  sources: [
+    "ESPN NFL scoreboard",
+    "nflverse weekly injury reports",
+    "nflverse weekly team statistics"
+  ],
+  notes: [
+    "Upcoming games are supplied by ESPN.",
+    "Injury records show the latest available report for each player in the selected season.",
+    "Injury reports may be outdated. Always check the report date and week.",
+    "A missing injury report does not establish that a player is healthy.",
+    "Opponent defensive averages use available historical team statistics.",
+    "Defensive averages are descriptive and do not guarantee future performance."
+  ]
+});
 
   } catch (error) {
     res.status(502).json({
