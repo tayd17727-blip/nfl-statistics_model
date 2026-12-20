@@ -1054,6 +1054,276 @@ async function loadSlate(){
  }
 }
 
+function matchupDate(value){
+ if(!value)return "Date unavailable";
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())
+  ?value
+  :date.toLocaleString([],{
+    weekday:"short",
+    month:"short",
+    day:"numeric",
+    hour:"numeric",
+    minute:"2-digit"
+   });
+}
+
+function injuryCards(injuries){
+ if(!injuries?.length){
+  return '<p class="hint">No injury records available. This does not establish that the team is healthy.</p>';
+ }
+
+ return injuries.map(i=>`
+  <div class="result">
+   <div class="result-head">
+    <strong>${safe(i.player)}</strong>
+    <span class="tag">${safe(i.status||i.practiceStatus||"Status unavailable")}</span>
+   </div>
+   <p class="hint">${safe(i.position||"")} · ${safe(i.injury||i.practiceInjury||"Injury not specified")}</p>
+   <p class="hint">Practice: ${safe(i.practiceStatus||"Not reported")} · Report week: ${safe(i.reportWeek??"—")}</p>
+   <p class="hint">Updated: ${safe(i.updated||"Date unavailable")}</p>
+  </div>
+ `).join("");
+}
+
+function defenseCard(defense){
+ if(!defense||!defense.games){
+  return '<p class="hint">No historical defensive data available.</p>';
+ }
+
+ const fields=[
+  ["Points allowed",defense.pointsAllowed],
+  ["Total yards allowed",defense.totalYardsAllowed],
+  ["Passing yards allowed",defense.passingYardsAllowed],
+  ["Rushing yards allowed",defense.rushingYardsAllowed],
+  ["Passing TDs allowed",defense.passingTDsAllowed],
+  ["Rushing TDs allowed",defense.rushingTDsAllowed],
+  ["Sacks generated",defense.sacksGenerated],
+  ["Turnovers generated",defense.turnoversGenerated]
+ ];
+
+ return `
+  <p class="hint">${defense.games} historical games in the available dataset.</p>
+  <div class="stats">
+   ${fields.map(([name,value])=>`
+    <div class="stat">
+     <b>${fmt(value)}</b>
+     <span>${name} / game</span>
+    </div>
+   `).join("")}
+  </div>
+ `;
+}
+
+async function loadFutureMatchups(){
+ $("matchupStatus").textContent="Loading upcoming games...";
+ $("matchupResults").innerHTML="";
+
+ try{
+  const days=$("matchupDays").value;
+  const season=$("season").value;
+
+  const response=await fetch(
+   `/api/future-matchups?season=${encodeURIComponent(season)}&days=${encodeURIComponent(days)}`
+  );
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.detail||data.error||"Matchup request failed.");
+  }
+
+  const games=data.matchups||[];
+
+  $("matchupStatus").textContent=
+   `${data.count} games found · ${data.dateRange?.start||""} through ${data.dateRange?.end||""}`;
+
+  $("matchupResults").innerHTML=games.length?
+   games.map(game=>`
+    <div class="result">
+     <div class="result-head">
+      <strong>${safe(game.away.name)} @ ${safe(game.home.name)}</strong>
+      <span class="tag">${safe(game.shortStatus||game.status||"Scheduled")}</span>
+     </div>
+
+     <p class="hint">${safe(matchupDate(game.date))} · ${safe(game.venue||"Venue unavailable")}</p>
+
+     <div class="muted-line">
+      <h3>${safe(game.away.name)} (${safe(game.away.team)})</h3>
+      <p class="hint">Record: ${safe(game.away.record||"Unavailable")}</p>
+      <p class="hint">Injury reports: ${game.away.injuries.length}</p>
+      ${defenseCard(game.away.opponentDefense)}
+     </div>
+
+     <div class="muted-line">
+      <h3>${safe(game.home.name)} (${safe(game.home.team)})</h3>
+      <p class="hint">Record: ${safe(game.home.record||"Unavailable")}</p>
+      <p class="hint">Injury reports: ${game.home.injuries.length}</p>
+      ${defenseCard(game.home.opponentDefense)}
+     </div>
+
+     <details>
+      <summary>View reported injuries</summary>
+      <h3>Away team</h3>
+      ${injuryCards(game.away.injuries)}
+      <h3>Home team</h3>
+      ${injuryCards(game.home.injuries)}
+     </details>
+    </div>
+   `).join("")
+   :'<p class="empty">No upcoming games found in this date range.</p>';
+
+ }catch(error){
+  $("matchupStatus").textContent="Could not load future matchups.";
+  $("matchupResults").innerHTML=
+   `<p class="error">${safe(error.message)}</p>`;
+ }
+}
+
+async function loadInjuries(){
+ $("injuryStatusMessage").textContent="Loading injury reports...";
+ $("injuryResults").innerHTML="";
+
+ try{
+  const params=new URLSearchParams();
+  params.set("season",$("season").value);
+
+  const team=$("injuryTeam").value;
+  const player=$("injuryPlayer").value.trim();
+  const status=$("injuryStatus").value;
+  const week=$("week").value;
+
+  if(team!=="all")params.set("team",team);
+  if(player)params.set("player",player);
+  if(status!=="all")params.set("status",status);
+  if(week!=="all")params.set("week",week);
+
+  const response=await fetch("/api/injuries?"+params.toString());
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.detail||data.error||"Injury request failed.");
+  }
+
+  const injuries=data.injuries||[];
+
+  const countStatus=value=>injuries.filter(i=>
+   String(i.status||"").toLowerCase()===value
+  ).length;
+
+  $("injurySummary").innerHTML=`
+   <div class="stat"><b>${injuries.length}</b><span>Reports found</span></div>
+   <div class="stat"><b>${countStatus("out")}</b><span>Out</span></div>
+   <div class="stat"><b>${countStatus("doubtful")}</b><span>Doubtful</span></div>
+   <div class="stat"><b>${countStatus("questionable")}</b><span>Questionable</span></div>
+  `;
+
+  $("injuryStatusMessage").textContent=
+   `Season ${data.season} · Week: ${data.week} · ${data.count} records`;
+
+  $("injuryResults").innerHTML=injuries.length?
+   injuries.map(i=>`
+    <div class="result">
+     <div class="result-head">
+      <strong>${safe(i.player)}</strong>
+      <span class="tag">${safe(i.status||"Status unavailable")}</span>
+     </div>
+     <p class="hint">${safe(i.team)} · ${safe(i.position||"Position unavailable")}</p>
+     <p>${safe(i.injury||"Injury not specified")}</p>
+     ${i.secondaryInjury?
+      `<p class="hint">Secondary: ${safe(i.secondaryInjury)}</p>`:""}
+     <p class="hint">Practice: ${safe(i.practiceStatus||"Not reported")}</p>
+     <p class="hint">Practice injury: ${safe(i.practiceInjury||"Not reported")}</p>
+     <p class="hint">Report week: ${safe(i.week??"—")} · Updated: ${safe(i.updated||"Unavailable")}</p>
+    </div>
+   `).join("")
+   :'<p class="empty">No matching injury reports found.</p>';
+
+ }catch(error){
+  $("injuryStatusMessage").textContent="Could not load injury reports.";
+  $("injuryResults").innerHTML=
+   `<p class="error">${safe(error.message)}</p>`;
+ }
+}
+
+async function loadMatchupIntelligence(){
+ const team=$("intelligenceTeam").value;
+
+ $("intelligenceStatus").textContent=
+  "Analyzing upcoming matchups for "+team+"...";
+
+ $("intelligenceResults").innerHTML="";
+
+ try{
+  const days=$("matchupDays").value;
+  const season=$("season").value;
+
+  const response=await fetch(
+   `/api/future-matchups?season=${encodeURIComponent(season)}&days=${encodeURIComponent(days)}`
+  );
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.detail||data.error||"Intelligence request failed.");
+  }
+
+  const games=(data.matchups||[]).filter(game=>
+   game.home.team===team||game.away.team===team
+  );
+
+  $("intelligenceStatus").textContent=
+   `${games.length} upcoming matchups found for ${team}.`;
+
+  $("intelligenceResults").innerHTML=games.length?
+   games.map(game=>{
+    const isHome=game.home.team===team;
+    const selected=isHome?game.home:game.away;
+    const opponent=isHome?game.away:game.home;
+
+    return `
+     <div class="result">
+      <div class="result-head">
+       <strong>${safe(selected.name)} vs. ${safe(opponent.name)}</strong>
+       <span class="tag">${isHome?"Home":"Away"}</span>
+      </div>
+
+      <p class="hint">${safe(matchupDate(game.date))}</p>
+      <p class="hint">Team record: ${safe(selected.record||"Unavailable")}</p>
+      <p class="hint">Opponent record: ${safe(opponent.record||"Unavailable")}</p>
+
+      <div class="muted-line">
+       <h3>Opponent defensive profile</h3>
+       ${defenseCard(selected.opponentDefense)}
+      </div>
+
+      <div class="muted-line">
+       <h3>${safe(selected.name)} injury reports</h3>
+       ${injuryCards(selected.injuries)}
+      </div>
+
+      <div class="muted-line">
+       <h3>${safe(opponent.name)} injury reports</h3>
+       ${injuryCards(opponent.injuries)}
+      </div>
+
+      <p class="hint">
+       Analysis uses historical team defensive averages and the latest
+       available injury records. It does not establish player availability
+       or predict individual performance.
+      </p>
+     </div>
+    `;
+   }).join("")
+   :'<p class="empty">No upcoming games for this team in the selected date range.</p>';
+
+ }catch(error){
+  $("intelligenceStatus").textContent="Analysis could not be completed.";
+  $("intelligenceResults").innerHTML=
+   `<p class="error">${safe(error.message)}</p>`;
+ }
+}
+
 async function comparePlayers(){
  const a=$("compareA").value.trim();
  const b=$("compareB").value.trim();
@@ -1148,7 +1418,16 @@ $("playerName").addEventListener("keydown",e=>{
 });
 
 $("loadSlate").addEventListener("click",loadSlate);
+$("loadMatchups").addEventListener("click",loadFutureMatchups);
 
+$("loadInjuries").addEventListener("click",loadInjuries);
+
+$("loadIntelligence").addEventListener("click",loadMatchupIntelligence);
+
+$("matchupDays").addEventListener("change",()=>{
+ $("matchupResults").innerHTML=
+  '<p class="empty">Reload to update the schedule range.</p>';
+});
 $("sample").addEventListener("change",renderAll);
 $("metric").addEventListener("change",renderAll);
 $("opponent").addEventListener("change",renderOpponent);
@@ -1171,5 +1450,98 @@ $("checkBenchmark").addEventListener("click",checkBenchmark);
 setBenchmarkOptions();
 setComparisonOptions();
 </script>
+
+<section id="futureMatchupsSection">
+ <h2>Future NFL Matchups</h2>
+ <p class="hint">Upcoming games, team records, defensive performance and injury context.</p>
+
+ <div class="fields">
+  <label>Schedule range
+   <select id="matchupDays">
+    <option value="7">Next 7 days</option>
+    <option value="14" selected>Next 14 days</option>
+    <option value="21">Next 21 days</option>
+   </select>
+  </label>
+ </div>
+
+ <button class="primary" id="loadMatchups">Load Future Matchups</button>
+ <div id="matchupStatus" class="status"></div>
+ <div id="matchupResults" class="results">
+  <p class="empty">Load upcoming games to begin.</p>
+ </div>
+</section>
+
+<section id="injuryCenterSection">
+ <h2>NFL Injury Center</h2>
+ <p class="hint">Search weekly injury reports by player, team and availability status.</p>
+
+ <div class="fields">
+  <label>Player
+   <input id="injuryPlayer" placeholder="Player name">
+  </label>
+
+  <label>Team
+   <select id="injuryTeam">
+    <option value="all">All teams</option>
+    <option>ARI</option><option>ATL</option><option>BAL</option>
+    <option>BUF</option><option>CAR</option><option>CHI</option>
+    <option>CIN</option><option>CLE</option><option>DAL</option>
+    <option>DEN</option><option>DET</option><option>GB</option>
+    <option>HOU</option><option>IND</option><option>JAX</option>
+    <option>KC</option><option>LV</option><option>LAC</option>
+    <option>LAR</option><option>MIA</option><option>MIN</option>
+    <option>NE</option><option>NO</option><option>NYG</option>
+    <option>NYJ</option><option>PHI</option><option>PIT</option>
+    <option>SF</option><option>SEA</option><option>TB</option>
+    <option>TEN</option><option>WAS</option>
+   </select>
+  </label>
+
+  <label>Status
+   <select id="injuryStatus">
+    <option value="all">All statuses</option>
+    <option value="out">Out</option>
+    <option value="doubtful">Doubtful</option>
+    <option value="questionable">Questionable</option>
+    <option value="limited">Limited</option>
+    <option value="full">Full</option>
+   </select>
+  </label>
+ </div>
+
+ <button class="primary" id="loadInjuries">Search Injury Reports</button>
+ <div id="injuryStatusMessage" class="status"></div>
+ <div class="stats" id="injurySummary"></div>
+ <div id="injuryResults" class="results">
+  <p class="empty">Search injury reports to begin.</p>
+ </div>
+</section>
+
+<section id="matchupIntelligenceSection">
+ <h2>Future Matchup Intelligence</h2>
+ <p class="hint">Connect upcoming opponents, historical defensive performance and reported player injuries.</p>
+
+ <label>Analyze team
+  <select id="intelligenceTeam">
+   <option value="PHI">Philadelphia Eagles</option>
+   <option value="KC">Kansas City Chiefs</option>
+   <option value="BUF">Buffalo Bills</option>
+   <option value="BAL">Baltimore Ravens</option>
+   <option value="DAL">Dallas Cowboys</option>
+   <option value="SF">San Francisco 49ers</option>
+   <option value="DET">Detroit Lions</option>
+   <option value="GB">Green Bay Packers</option>
+   <option value="MIA">Miami Dolphins</option>
+   <option value="CIN">Cincinnati Bengals</option>
+  </select>
+ </label>
+
+ <button class="primary" id="loadIntelligence">Analyze Upcoming Matchups</button>
+ <div id="intelligenceStatus" class="status"></div>
+ <div id="intelligenceResults" class="results">
+  <p class="empty">Select a team to analyze its upcoming matchups.</p>
+ </div>
+</section>
 </body>
 </html>
