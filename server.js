@@ -981,6 +981,228 @@ app.get("/api/injury-impact", async (req, res) => {
 });
 
 // --------------------------------------------------
+// FUTURE MATCHUPS + INJURY + OPPONENT CONTEXT
+// --------------------------------------------------
+
+app.get("/api/future-matchups", async (req, res) => {
+  const season = Number(req.query.season || CURRENT_SEASON);
+  const days = Number(req.query.days || 14);
+
+  if (!validSeason(season)) {
+    return res.status(400).json({
+      error: "Choose a valid season."
+    });
+  }
+
+  if (!Number.isInteger(days) || days < 1 || days > 21) {
+    return res.status(400).json({
+      error: "Choose a range between 1 and 21 days."
+    });
+  }
+
+  try {
+    const now = new Date();
+    const end = new Date(now);
+    end.setUTCDate(end.getUTCDate() + days);
+
+    const dateCode = date =>
+      date.toISOString().slice(0, 10).replace(/-/g, "");
+
+    const dateRange = `${dateCode(now)}-${dateCode(end)}`;
+
+    const scoreboardURL =
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" +
+      `?dates=${dateRange}&limit=1000`;
+
+    const [scoreboardResponse, injuryRows, teamRows] =
+      await Promise.all([
+        fetch(scoreboardURL),
+        fetchCSV(injuryURL(season)),
+        fetchCSV(teamStatsURL(season))
+      ]);
+
+    if (!scoreboardResponse.ok) {
+      throw new Error(
+        `ESPN returned ${scoreboardResponse.status}`
+      );
+    }
+
+    const scoreboard = await scoreboardResponse.json();
+    const events = scoreboard.events || [];
+
+    // Latest available injury report for each player and team.
+    // The report date is retained so the frontend can show freshness.
+
+    const latestInjuries = new Map();
+
+    for (const row of injuryRows) {
+      const injury = getInjuryRecord(row);
+
+      if (!injury.team || !injury.player) continue;
+
+      const key =
+        `${injury.team}|${normalizeName(injury.player)}`;
+
+      const previous = latestInjuries.get(key);
+
+      const currentDate = injury.updated || "";
+      const previousDate = previous?.updated || "";
+
+      const isNewer =
+        !previous ||
+        currentDate > previousDate ||
+        (
+          currentDate === previousDate &&
+          (injury.week || 0) > (previous.week || 0)
+        );
+
+      if (isNewer) {
+        latestInjuries.set(key, injury);
+      }
+    }
+
+    const injuryByTeam = {};
+
+    for (const injury of latestInjuries.values()) {
+      if (!injuryByTeam[injury.team]) {
+        injuryByTeam[injury.team] = [];
+      }
+
+      injuryByTeam[injury.team].push({
+        player: injury.player,
+        position: injury.position,
+        injury: injury.injury,
+        secondaryInjury: injury.secondaryInjury,
+        status: injury.status,
+        practiceStatus: injury.practiceStatus,
+        practiceInjury: injury.practiceInjury,
+        updated: injury.updated,
+        reportWeek: injury.week
+      });
+    }
+
+    // Opponent defensive context:
+    // Each row describes an offense playing against opponent_team.
+
+    const defenseByTeam = {};
+
+    for (const row of teamRows) {
+      const defense = cleanText(row.opponent_team).toUpperCase();
+      const seasonType = cleanText(row.season_type).toUpperCase();
+
+      if (!defense || seasonType === "PRE") continue;
+
+      if (!defenseByTeam[defense]) {
+        defenseByTeam[defense] = [];
+      }
+
+      const stats = getTeamStats(row);
+
+      defenseByTeam[defense].push({
+        points: stats.points,
+        totalYards: stats.totalYards,
+        passingYards: stats.passingYards,
+        rushingYards: stats.rushingYards,
+        passingTDs: stats.passingTDs,
+        rushingTDs: stats.rushingTDs,
+        sacksSuffered: stats.sacksSuffered,
+        turnovers: stats.turnovers
+      });
+    }
+
+    function defenseSummary(team) {
+      const games = defenseByTeam[team] || [];
+
+      return {
+        games: games.length,
+        pointsAllowed: average(games.map(g => g.points)),
+        totalYardsAllowed: average(games.map(g => g.totalYards)),
+        passingYardsAllowed: average(games.map(g => g.passingYards)),
+        rushingYardsAllowed: average(games.map(g => g.rushingYards)),
+        passingTDsAllowed: average(games.map(g => g.passingTDs)),
+        rushingTDsAllowed: average(games.map(g => g.rushingTDs)),
+        sacksGenerated: average(games.map(g => g.sacksSuffered)),
+        turnoversGenerated: average(games.map(g => g.turnovers))
+      };
+    }
+
+    const matchups = events.map(event => {
+      const competition = event.competitions?.[0];
+      const competitors = competition?.competitors || [];
+
+      const home = competitors.find(
+        item => item.homeAway === "home"
+      );
+
+      const away = competitors.find(
+        item => item.homeAway === "away"
+      );
+
+      if (!home || !away) return null;
+
+      const homeTeam =
+        cleanText(home.team?.abbreviation).toUpperCase();
+
+      const awayTeam =
+        cleanText(away.team?.abbreviation).toUpperCase();
+
+      return {
+        eventId: event.id,
+        date: event.date || null,
+        name: event.name || "",
+        status: event.status?.type?.description || "",
+        shortStatus: event.status?.type?.shortDetail || "",
+        venue: competition.venue?.fullName || "",
+        home: {
+          team: homeTeam,
+          name: home.team?.displayName || homeTeam,
+          record: home.records?.[0]?.summary || null,
+          injuries: injuryByTeam[homeTeam] || [],
+          opponentDefense: defenseSummary(awayTeam)
+        },
+        away: {
+          team: awayTeam,
+          name: away.team?.displayName || awayTeam,
+          record: away.records?.[0]?.summary || null,
+          injuries: injuryByTeam[awayTeam] || [],
+          opponentDefense: defenseSummary(homeTeam)
+        }
+      };
+    }).filter(Boolean);
+
+    res.json({
+      season,
+      daysAhead: days,
+      dateRange: {
+        start: dateRange.split("-")[0],
+        end: dateRange.split("-")[1]
+      },
+      matchups,
+      count: matchups.length,
+      sources: [
+        "ESPN NFL scoreboard",
+        "nflverse weekly injury reports",
+        "nflverse weekly team statistics"
+      ],
+      notes: [
+        "Upcoming games are supplied by ESPN.",
+        "Injury records show the latest available report for each player in the selected season.",
+        "Injury reports may be outdated. Always check the report date and week.",
+        "A missing injury report does not establish that a player is healthy.",
+        "Opponent defensive averages use available historical team statistics.",
+        "Defensive averages are descriptive and do not guarantee future performance."
+      ]
+    });
+
+  } catch (error) {
+    res.status(502).json({
+      error: "Could not load future matchup context.",
+      detail: error.message
+    });
+  }
+});
+
+// --------------------------------------------------
 // FRONTEND FALLBACK
 // --------------------------------------------------
 
