@@ -1013,9 +1013,12 @@ const [injuryRows, teamRows] = await Promise.all([
 ]);
     const dates = [];
 
+const startDate = new Date();
+startDate.setUTCHours(0, 0, 0, 0);
+
 for (let i = 0; i <= days; i++) {
-  const date = new Date(now);
-  date.setDate(date.getDate() + i);
+  const date = new Date(startDate);
+  date.setUTCDate(date.getUTCDate() + i);
   dates.push(dateCode(date));
 }
 
