@@ -1008,27 +1008,34 @@ app.get("/api/future-matchups", async (req, res) => {
     const dateCode = date =>
       date.toISOString().slice(0, 10).replace(/-/g, "");
 
-    const dateRange = `${dateCode(now)}-${dateCode(end)}`;
+    const dates = [];
 
-    const scoreboardURL =
-      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" +
-      `?dates=${dateRange}&limit=1000`;
+for (let i = 0; i <= days; i++) {
+  const date = new Date(now);
+  date.setDate(date.getDate() + i);
+  dates.push(dateCode(date));
+}
 
-    const [scoreboardResponse, injuryRows, teamRows] =
-      await Promise.all([
-        fetch(scoreboardURL),
-        fetchCSV(injuryURL(season)),
-        fetchCSV(teamStatsURL(season))
-      ]);
+const eventMap = new Map();
 
-    if (!scoreboardResponse.ok) {
-      throw new Error(
-        `ESPN returned ${scoreboardResponse.status}`
-      );
-    }
+for (const date of dates) {
+  const url =
+    `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${date}&limit=1000`;
 
-    const scoreboard = await scoreboardResponse.json();
-    const events = scoreboard.events || [];
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`ESPN returned ${response.status} for ${date}`);
+  }
+
+  const data = await response.json();
+
+  for (const event of (data.events || [])) {
+    eventMap.set(event.id, event);
+  }
+}
+
+const events = [...eventMap.values()];
 
     // Latest available injury report for each player and team.
     // The report date is retained so the frontend can show freshness.
